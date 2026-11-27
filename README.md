@@ -4,6 +4,16 @@ A taskbar widget for KDE Plasma 6 in the style of Windows 11 – part of the Neo
 
 Plasma ties the size of the task manager icons to the panel height. Neo11 Taskbar doesn't: **icon size, button size and spacing are set independently** – e.g. 24 px icons in 40 px buttons on a 48 px panel, exactly like Windows 11.
 
+![Neo11 Taskbar – window preview on hover](docs/screenshots/desktop.png)
+
+| | |
+|---|---|
+| ![Context menu](docs/screenshots/kontextmenue.png) | ![Settings in Neo Settings](docs/screenshots/neo-settings.png) |
+
+![Left or centered](docs/screenshots/ausrichtung.png)
+
+<sub>Demo images – Neo11 look with [Neo11-Icons](https://github.com/RembrandtZ4/Neo11-Icons) / Demo-Bilder im Neo11-Look</sub>
+
 ## Features
 
 - Icon size, button (hover area) size and spacing as sliders
@@ -26,7 +36,7 @@ cd Neo11-Taskbar
 
 Update: `cd ~/Neo11-Taskbar && git pull && ./install.sh` · Back to Plasma's task manager: `./install.sh --zuruecksetzen`
 
-Settings: right-click a taskbar icon ▸ *Taskleiste einrichten …*, or right-click an empty spot of the taskbar ▸ *Neo11 Taskleiste einrichten …*. Icons can be aligned left or centered (Windows 11).
+Settings: right-click a taskbar icon ▸ *Taskleiste einrichten …*, or right-click an empty spot of the taskbar ▸ *Neo11 Taskleiste einrichten …*. Icons can be aligned left or centered (Windows 11). All settings are also available in [Neo Settings](https://github.com/RembrandtZ4/Neo-KDE-Settings) ▸ Personalization ▸ Taskbar.
 
 ---
 
@@ -55,7 +65,7 @@ cd Neo11-Taskbar
 
 Aktualisieren: `cd ~/Neo11-Taskbar && git pull && ./install.sh` · Zurück zur Plasma-Fensterleiste: `./install.sh --zuruecksetzen`
 
-Einstellungen: Rechtsklick auf ein Symbol ▸ *Taskleiste einrichten …* oder Rechtsklick auf eine freie Stelle der Leiste ▸ *Neo11 Taskleiste einrichten …*. Die Symbole lassen sich links oder mittig (Windows 11) ausrichten.
+Einstellungen: Rechtsklick auf ein Symbol ▸ *Taskleiste einrichten …* oder Rechtsklick auf eine freie Stelle der Leiste ▸ *Neo11 Taskleiste einrichten …*. Die Symbole lassen sich links oder mittig (Windows 11) ausrichten. Alle Einstellungen gibt es auch in [Neo Einstellungen](https://github.com/RembrandtZ4/Neo-KDE-Settings) ▸ Personalisierung ▸ Taskleiste.
 
 ## Lizenz
 
