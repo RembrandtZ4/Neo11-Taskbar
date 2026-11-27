@@ -9,6 +9,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
 
 KCM.SimpleKCM {
+    property alias cfg_alignment: alignment.currentIndex
     property alias cfg_iconSize: iconSize.value
     property alias cfg_buttonSize: buttonSize.value
     property alias cfg_spacing: spacing.value
@@ -18,6 +19,12 @@ KCM.SimpleKCM {
     property alias cfg_indicatorAccent: indicatorAccent.checked
 
     Kirigami.FormLayout {
+        QQC2.ComboBox {
+            id: alignment
+            Kirigami.FormData.label: "Ausrichtung:"
+            model: ["Links", "Mitte (Windows 11)"]
+        }
+
         Item {
             Kirigami.FormData.isSection: true
             Kirigami.FormData.label: "Größe"

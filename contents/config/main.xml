@@ -5,6 +5,7 @@
   <kcfgfile name=""/>
   <group name="General">
     <entry name="launchers" type="StringList"><default></default></entry>
+    <entry name="alignment" type="Int"><default>0</default></entry>
     <entry name="iconSize" type="Int"><default>24</default></entry>
     <entry name="buttonSize" type="Int"><default>40</default></entry>
     <entry name="spacing" type="Int"><default>4</default></entry>

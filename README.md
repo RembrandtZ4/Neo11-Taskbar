@@ -26,7 +26,7 @@ cd Neo11-Taskbar
 
 Update: `cd ~/Neo11-Taskbar && git pull && ./install.sh` · Back to Plasma's task manager: `./install.sh --zuruecksetzen`
 
-Settings: right-click the taskbar ▸ *Taskleiste einrichten …*
+Settings: right-click a taskbar icon ▸ *Taskleiste einrichten …*, or right-click an empty spot of the taskbar ▸ *Neo11 Taskleiste einrichten …*. Icons can be aligned left or centered (Windows 11).
 
 ---
 
@@ -55,7 +55,7 @@ cd Neo11-Taskbar
 
 Aktualisieren: `cd ~/Neo11-Taskbar && git pull && ./install.sh` · Zurück zur Plasma-Fensterleiste: `./install.sh --zuruecksetzen`
 
-Einstellungen: Rechtsklick auf die Taskleiste ▸ *Taskleiste einrichten …*
+Einstellungen: Rechtsklick auf ein Symbol ▸ *Taskleiste einrichten …* oder Rechtsklick auf eine freie Stelle der Leiste ▸ *Neo11 Taskleiste einrichten …*. Die Symbole lassen sich links oder mittig (Windows 11) ausrichten.
 
 ## Lizenz
 

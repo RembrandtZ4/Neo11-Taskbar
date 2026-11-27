@@ -42,14 +42,14 @@ PlasmoidItem {
         tasksModel: allTasks
     }
 
-    Layout.fillWidth: false
-    Layout.fillHeight: false
-    Layout.minimumWidth: vertical ? -1 : Math.max(buttonSize, grid.implicitWidth)
-    Layout.preferredWidth: vertical ? -1 : Math.max(buttonSize, grid.implicitWidth)
-    Layout.maximumWidth: vertical ? -1 : Math.max(buttonSize, grid.implicitWidth)
-    Layout.minimumHeight: vertical ? Math.max(buttonSize, grid.implicitHeight) : -1
-    Layout.preferredHeight: vertical ? Math.max(buttonSize, grid.implicitHeight) : -1
-    Layout.maximumHeight: vertical ? Math.max(buttonSize, grid.implicitHeight) : -1
+    // Die Leiste füllt den freien Platz (wie die KDE-Fensterleiste),
+    // damit Infobereich und Uhr rechts außen bleiben.
+    Layout.fillWidth: !vertical
+    Layout.fillHeight: vertical
+    Layout.minimumWidth: vertical ? -1 : buttonSize
+    Layout.preferredWidth: vertical ? -1 : grid.implicitWidth
+    Layout.minimumHeight: vertical ? buttonSize : -1
+    Layout.preferredHeight: vertical ? grid.implicitHeight : -1
 
     TaskManager.VirtualDesktopInfo {
         id: virtualDesktopInfo
@@ -119,7 +119,11 @@ PlasmoidItem {
 
     Grid {
         id: grid
-        anchors.centerIn: parent
+        // Ausrichtung: 0 = links/oben, 1 = mittig (wie Windows 11)
+        x: root.vertical ? Math.round((root.width - width) / 2)
+                         : (cfg.alignment === 1 ? Math.round((root.width - width) / 2) : 0)
+        y: root.vertical ? (cfg.alignment === 1 ? Math.round((root.height - height) / 2) : 0)
+                         : Math.round((root.height - height) / 2)
         flow: root.vertical ? Grid.TopToBottom : Grid.LeftToRight
         rows: root.vertical ? -1 : 1
         columns: root.vertical ? 1 : -1
