@@ -1,0 +1,343 @@
+/*
+    Ein Knopf der Neo11 Taskleiste – Hover-Feld, Symbol und Anzeigestrich wie bei Windows 11
+    SPDX-FileCopyrightText: 2026 RembrandtZ4
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+import QtQuick
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.extras as PlasmaExtras
+import org.kde.kirigami as Kirigami
+import org.kde.taskmanager as TaskManager
+
+PlasmaCore.ToolTipArea {
+    id: task
+
+    required property var model
+    required property int index
+    property var tasksModel
+    property var rootItem
+
+    readonly property int taskIndex: index
+    readonly property var cfg: Plasmoid.configuration
+    readonly property bool running: model.IsWindow === true || model.IsStartup === true
+    readonly property bool isActive: model.IsActive === true
+    readonly property bool isGroup: model.IsGroupParent === true
+    readonly property bool attention: model.IsDemandingAttention === true
+    readonly property bool hovered: mouse.containsMouse
+    property bool dragging: false
+    property point pressPos
+
+    width: rootItem.buttonSize
+    height: rootItem.buttonSize
+    z: dragging ? 10 : 0
+    opacity: model.IsStartup === true ? 0.75 : 1
+
+    // Vorschau beim Drüberfahren: geöffnete Fenster mit Vorschaubild, angeheftete Programme mit Namen
+    location: Plasmoid.location
+    active: cfg.showToolTips && contextMenu.status !== PlasmaExtras.Menu.Open && rootItem.dragFrom < 0
+    interactive: model.IsWindow === true && cfg.showThumbnails
+    mainText: model.AppName || model.display || ""
+    subText: model.IsWindow === true && !cfg.showThumbnails ? (model.display || "") : ""
+    mainItem: model.IsWindow === true && cfg.showThumbnails ? rootItem.thumbPanel : null
+
+    onContainsMouseChanged: {
+        if (containsMouse && model.IsWindow === true && cfg.showThumbnails) {
+            rootItem.thumbPanel.showTask(task);
+        }
+    }
+
+    function modelIndex() {
+        return tasksModel.makeModelIndex(index);
+    }
+
+    function publishGeometry() {
+        if (model.IsWindow !== true) {
+            return;
+        }
+        const p = task.mapToGlobal(0, 0);
+        tasksModel.requestPublishDelegateGeometry(modelIndex(), Qt.rect(p.x, p.y, width, height), task);
+    }
+
+    onXChanged: Qt.callLater(publishGeometry)
+    onYChanged: Qt.callLater(publishGeometry)
+    Component.onCompleted: Qt.callLater(publishGeometry)
+
+    function activate(modifiers) {
+        if (modifiers & Qt.ShiftModifier) {
+            tasksModel.requestNewInstance(modelIndex());
+            return;
+        }
+        if (isGroup) {
+            // Gruppe: zum nächsten Fenster der Gruppe wechseln (wie Windows 11)
+            const count = tasksModel.rowCount(modelIndex());
+            let activeChild = -1;
+            let lastChild = 0;
+            let lastTime = null;
+            for (let i = 0; i < count; ++i) {
+                const ci = tasksModel.makeModelIndex(index, i);
+                if (tasksModel.data(ci, TaskManager.AbstractTasksModel.IsActive)) {
+                    activeChild = i;
+                }
+                const t = tasksModel.data(ci, TaskManager.AbstractTasksModel.LastActivated);
+                if (t && (!lastTime || t > lastTime)) {
+                    lastTime = t;
+                    lastChild = i;
+                }
+            }
+            const target = activeChild >= 0 ? (activeChild + 1) % count : lastChild;
+            tasksModel.requestActivate(tasksModel.makeModelIndex(index, target));
+            return;
+        }
+        if (model.IsWindow === true && isActive && cfg.minimizeActive) {
+            tasksModel.requestToggleMinimized(modelIndex());
+            return;
+        }
+        tasksModel.requestActivate(modelIndex());
+    }
+
+    function middleClick() {
+        switch (cfg.middleClickAction) {
+        case 0:
+            tasksModel.requestNewInstance(modelIndex());
+            break;
+        case 1:
+            if (model.IsWindow === true) {
+                tasksModel.requestClose(modelIndex());
+            }
+            break;
+        }
+    }
+
+    // Hover- und Aktiv-Feld (abgerundet wie bei Windows 11)
+    Rectangle {
+        id: background
+        anchors.fill: parent
+        radius: cfg.hoverRadius
+        readonly property color base: Kirigami.Theme.textColor
+        readonly property real strength: cfg.hoverStrength / 100
+        color: {
+            if (mouse.pressed) {
+                return Qt.rgba(base.r, base.g, base.b, strength * 0.6);
+            }
+            if (task.hovered || task.dragging) {
+                return Qt.rgba(base.r, base.g, base.b, strength * (task.isActive ? 1.4 : 1.0));
+            }
+            if (task.isActive) {
+                return Qt.rgba(base.r, base.g, base.b, strength * 0.8);
+            }
+            if (task.attention) {
+                return Qt.rgba(1, 0.55, 0, 0.25);
+            }
+            return "transparent";
+        }
+        border.width: task.isActive || task.hovered ? 1 : 0
+        border.color: Qt.rgba(base.r, base.g, base.b, strength * 0.6)
+        Behavior on color {
+            ColorAnimation {
+                duration: Kirigami.Units.shortDuration
+            }
+        }
+    }
+
+    Kirigami.Icon {
+        id: icon
+        anchors.centerIn: parent
+        // Wie bei Windows 11: beim Klicken kurz kleiner
+        width: mouse.pressed ? Math.round(rootItem.iconSize * 0.85) : rootItem.iconSize
+        height: width
+        source: model.decoration
+        active: task.hovered
+        Behavior on width {
+            NumberAnimation {
+                duration: 80
+            }
+        }
+    }
+
+    // Anzeigestrich: kurz und gedimmt = läuft, lang und hell = aktives Fenster
+    Rectangle {
+        id: indicator
+        visible: task.running && cfg.indicatorStyle !== 2
+        readonly property bool horizontalBar: !rootItem.vertical
+        readonly property int longSide: cfg.indicatorStyle === 1 ? 4 : (task.isActive ? 16 : 6)
+        readonly property int shortSide: cfg.indicatorStyle === 1 ? 4 : 3
+        width: horizontalBar ? longSide : shortSide
+        height: horizontalBar ? shortSide : longSide
+        radius: Math.min(width, height) / 2
+        color: {
+            if (task.attention) {
+                return "#ff9a3c";
+            }
+            if (task.isActive && cfg.indicatorAccent) {
+                return Kirigami.Theme.highlightColor;
+            }
+            const c = Kirigami.Theme.textColor;
+            return Qt.rgba(c.r, c.g, c.b, task.isActive ? 0.95 : 0.5);
+        }
+        x: {
+            switch (Plasmoid.location) {
+            case PlasmaCore.Types.LeftEdge:
+                return 1;
+            case PlasmaCore.Types.RightEdge:
+                return parent.width - width - 1;
+            default:
+                return Math.round((parent.width - width) / 2);
+            }
+        }
+        y: {
+            switch (Plasmoid.location) {
+            case PlasmaCore.Types.TopEdge:
+                return 1;
+            case PlasmaCore.Types.LeftEdge:
+            case PlasmaCore.Types.RightEdge:
+                return Math.round((parent.height - height) / 2);
+            default:
+                return parent.height - height - 1;
+            }
+        }
+        Behavior on width {
+            NumberAnimation {
+                duration: Kirigami.Units.longDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+        Behavior on height {
+            NumberAnimation {
+                duration: Kirigami.Units.longDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+        // Programm startet gerade: Strich pulsiert
+        property real pulse: 1
+        opacity: model.IsStartup === true ? pulse : 1
+        SequentialAnimation on pulse {
+            running: model.IsStartup === true
+            loops: Animation.Infinite
+            NumberAnimation { to: 0.3; duration: 500 }
+            NumberAnimation { to: 1; duration: 500 }
+        }
+    }
+
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+
+        onPressed: event => {
+            task.pressPos = Qt.point(event.x, event.y);
+            if (event.button === Qt.RightButton) {
+                task.hideImmediately();
+                contextMenu.pinned = contextMenu.launcherUrl !== ""
+                    && tasksModel.launcherPosition(task.model.LauncherUrlWithoutIcon) >= 0;
+                contextMenu.openRelative();
+            }
+        }
+
+        onPositionChanged: event => {
+            if (!pressed || !(pressedButtons & Qt.LeftButton)) {
+                return;
+            }
+            if (!task.dragging) {
+                const dist = Math.abs(event.x - task.pressPos.x) + Math.abs(event.y - task.pressPos.y);
+                if (dist < Qt.styleHints.startDragDistance) {
+                    return;
+                }
+                task.dragging = true;
+                rootItem.dragFrom = task.index;
+                task.hideImmediately();
+            }
+            const p = mapToItem(rootItem, event.x, event.y);
+            const target = rootItem.indexAt(p.x, p.y);
+            if (target >= 0 && target !== task.index) {
+                tasksModel.move(task.index, target);
+            }
+        }
+
+        onReleased: event => {
+            if (task.dragging) {
+                task.dragging = false;
+                rootItem.dragFrom = -1;
+                tasksModel.syncLaunchers();
+                return;
+            }
+            if (!containsMouse) {
+                return;
+            }
+            if (event.button === Qt.LeftButton) {
+                task.activate(event.modifiers);
+            } else if (event.button === Qt.MiddleButton) {
+                task.middleClick();
+            }
+        }
+
+        onWheel: wheel => wheel.accepted = false
+    }
+
+    PlasmaExtras.Menu {
+        id: contextMenu
+        visualParent: task
+        placement: {
+            switch (Plasmoid.location) {
+            case PlasmaCore.Types.TopEdge:
+                return PlasmaExtras.Menu.BottomPosedLeftAlignedPopup;
+            case PlasmaCore.Types.LeftEdge:
+                return PlasmaExtras.Menu.RightPosedTopAlignedPopup;
+            case PlasmaCore.Types.RightEdge:
+                return PlasmaExtras.Menu.LeftPosedTopAlignedPopup;
+            default:
+                return PlasmaExtras.Menu.TopPosedLeftAlignedPopup;
+            }
+        }
+
+        readonly property string launcherUrl: (task.model.LauncherUrlWithoutIcon || "").toString()
+        property bool pinned: false
+
+        PlasmaExtras.MenuItem {
+            section: true
+            text: task.model.AppName || task.model.display || ""
+        }
+        PlasmaExtras.MenuItem {
+            text: task.model.IsWindow === true ? "Neues Fenster" : "Öffnen"
+            icon: task.model.IsWindow === true ? "window-new" : "media-playback-start"
+            onClicked: {
+                if (task.model.IsWindow === true) {
+                    task.tasksModel.requestNewInstance(task.modelIndex());
+                } else {
+                    task.tasksModel.requestActivate(task.modelIndex());
+                }
+            }
+        }
+        PlasmaExtras.MenuItem {
+            separator: true
+        }
+        PlasmaExtras.MenuItem {
+            visible: contextMenu.launcherUrl !== "" && task.model.IsStartup !== true
+            text: contextMenu.pinned ? "Von Taskleiste lösen" : "An Taskleiste anheften"
+            icon: contextMenu.pinned ? "window-unpin" : "window-pin"
+            onClicked: {
+                if (contextMenu.pinned) {
+                    task.tasksModel.requestRemoveLauncher(task.model.LauncherUrlWithoutIcon);
+                } else {
+                    task.tasksModel.requestAddLauncher(task.model.LauncherUrl);
+                }
+            }
+        }
+        PlasmaExtras.MenuItem {
+            visible: task.model.IsWindow === true && task.model.IsClosable !== false
+            text: task.isGroup ? "Alle Fenster schließen" : "Fenster schließen"
+            icon: "window-close"
+            onClicked: task.tasksModel.requestClose(task.modelIndex())
+        }
+        PlasmaExtras.MenuItem {
+            separator: true
+        }
+        PlasmaExtras.MenuItem {
+            text: "Taskleiste einrichten …"
+            icon: "configure"
+            onClicked: Plasmoid.internalAction("configure").trigger()
+        }
+    }
+}

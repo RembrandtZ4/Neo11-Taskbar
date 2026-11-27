@@ -1,0 +1,146 @@
+/*
+    Neo11 Taskleiste – Taskleiste im Stil von Windows 11 für KDE Plasma 6
+    SPDX-FileCopyrightText: 2026 RembrandtZ4
+    SPDX-License-Identifier: GPL-2.0-or-later
+
+    Benutzt das Fenster-Modell von Plasma (org.kde.taskmanager) – dieselbe Grundlage wie
+    die Plasma-Fensterleiste, aber mit eigener Oberfläche und frei einstellbarer Symbolgröße.
+*/
+
+import QtQuick
+import QtQuick.Layouts
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
+import org.kde.kirigami as Kirigami
+import org.kde.taskmanager as TaskManager
+
+PlasmoidItem {
+    id: root
+
+    preferredRepresentation: fullRepresentation
+    Plasmoid.constraintHints: Plasmoid.CanFillArea
+    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+
+    readonly property var cfg: Plasmoid.configuration
+    readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+    readonly property int thickness: vertical ? width : height
+
+    // Knopf- und Symbolgröße: frei einstellbar, aber nie größer als die Leiste
+    readonly property int buttonSize: Math.max(16, Math.min(cfg.buttonSize, thickness > 0 ? thickness : cfg.buttonSize))
+    readonly property int iconSize: Math.max(12, Math.min(cfg.iconSize, buttonSize - 4))
+    readonly property int spacing: cfg.spacing
+
+    // Gerade gezogener Knopf (zum Umsortieren)
+    property int dragFrom: -1
+
+    // Gemeinsame Fenstervorschau für alle Knöpfe (wird beim Drüberfahren befüllt)
+    readonly property alias thumbPanel: thumbPanel
+
+    ThumbnailPanel {
+        id: thumbPanel
+        visible: false
+        tasksModel: allTasks
+    }
+
+    Layout.fillWidth: false
+    Layout.fillHeight: false
+    Layout.minimumWidth: vertical ? -1 : Math.max(buttonSize, grid.implicitWidth)
+    Layout.preferredWidth: vertical ? -1 : Math.max(buttonSize, grid.implicitWidth)
+    Layout.maximumWidth: vertical ? -1 : Math.max(buttonSize, grid.implicitWidth)
+    Layout.minimumHeight: vertical ? Math.max(buttonSize, grid.implicitHeight) : -1
+    Layout.preferredHeight: vertical ? Math.max(buttonSize, grid.implicitHeight) : -1
+    Layout.maximumHeight: vertical ? Math.max(buttonSize, grid.implicitHeight) : -1
+
+    TaskManager.VirtualDesktopInfo {
+        id: virtualDesktopInfo
+    }
+
+    TaskManager.ActivityInfo {
+        id: activityInfo
+    }
+
+    TaskManager.TasksModel {
+        id: allTasks
+
+        screenGeometry: Plasmoid.containment.screenGeometry
+        activity: activityInfo.currentActivity
+
+        filterByCurrentVirtualDesktop: cfg.onlyCurrentDesktop
+        filterByScreen: cfg.onlyCurrentScreen
+        filterByActivity: cfg.onlyCurrentActivity
+
+        // Wie bei Windows 11: angeheftete Programme und laufende Fenster teilen sich einen Platz
+        hideActivatedLaunchers: true
+        separateLaunchers: false
+        launchInPlace: true
+        sortMode: TaskManager.TasksModel.SortManual
+        groupMode: cfg.groupWindows ? TaskManager.TasksModel.GroupApplications : TaskManager.TasksModel.GroupDisabled
+        groupInline: false
+
+        onLauncherListChanged: {
+            if (cfg.launchers.join("\n") !== launcherList.join("\n")) {
+                Plasmoid.configuration.launchers = launcherList;
+            }
+        }
+
+        Component.onCompleted: launcherList = cfg.launchers
+    }
+
+    // Angeheftete Programme von außen geändert (z. B. per Skript) → übernehmen
+    Connections {
+        target: Plasmoid.configuration
+        function onValueChanged(key, value) {
+            if (key === "launchers" && allTasks.launcherList.join("\n") !== cfg.launchers.join("\n")) {
+                allTasks.launcherList = cfg.launchers;
+            }
+        }
+    }
+
+    function indexAt(x, y) {
+        const p = grid.mapFromItem(root, x, y);
+        const child = grid.childAt(p.x, p.y);
+        return child && child.taskIndex !== undefined ? child.taskIndex : -1;
+    }
+
+    // Programme aus dem Startmenü oder Dateimanager hierher ziehen = anheften
+    DropArea {
+        anchors.fill: parent
+        keys: ["text/uri-list"]
+        onDropped: drop => {
+            if (!drop.hasUrls) {
+                return;
+            }
+            for (const url of drop.urls) {
+                allTasks.requestAddLauncher(url);
+            }
+            drop.acceptProposedAction();
+        }
+    }
+
+    Grid {
+        id: grid
+        anchors.centerIn: parent
+        flow: root.vertical ? Grid.TopToBottom : Grid.LeftToRight
+        rows: root.vertical ? -1 : 1
+        columns: root.vertical ? 1 : -1
+        spacing: root.spacing
+
+        move: Transition {
+            NumberAnimation {
+                properties: "x,y"
+                duration: Kirigami.Units.shortDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        Repeater {
+            id: repeater
+            model: allTasks
+
+            delegate: TaskButton {
+                tasksModel: allTasks
+                rootItem: root
+            }
+        }
+    }
+}

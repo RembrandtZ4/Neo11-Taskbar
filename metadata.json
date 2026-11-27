@@ -1,0 +1,25 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "RembrandtZ4"
+            }
+        ],
+        "Category": "Windows and Tasks",
+        "Description": "Taskbar in the style of Windows 11 – icon size independent of the panel height, Windows 11 hover and indicators",
+        "Description[de]": "Taskleiste im Stil von Windows 11 – Symbolgröße unabhängig von der Leistenhöhe, Hover und Anzeigestriche wie bei Windows 11",
+        "EnabledByDefault": true,
+        "Icon": "neo11taskbar",
+        "Id": "de.rembrandtz4.neo11taskbar",
+        "License": "GPL-2.0+",
+        "Name": "Neo11 Taskbar",
+        "Name[de]": "Neo11 Taskleiste",
+        "Version": "1.0.0",
+        "Website": "https://github.com/RembrandtZ4/Neo11-Taskbar"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.multitasking"
+    ]
+}

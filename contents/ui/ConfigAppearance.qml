@@ -1,0 +1,118 @@
+/*
+    Neo11 Taskleiste – Einstellungen: Darstellung
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.kcmutils as KCM
+
+KCM.SimpleKCM {
+    property alias cfg_iconSize: iconSize.value
+    property alias cfg_buttonSize: buttonSize.value
+    property alias cfg_spacing: spacing.value
+    property alias cfg_hoverRadius: hoverRadius.value
+    property alias cfg_hoverStrength: hoverStrength.value
+    property alias cfg_indicatorStyle: indicatorStyle.currentIndex
+    property alias cfg_indicatorAccent: indicatorAccent.checked
+
+    Kirigami.FormLayout {
+        Item {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: "Größe"
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: "Symbolgröße:"
+            QQC2.Slider {
+                id: iconSize
+                from: 16
+                to: 64
+                stepSize: 1
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 12
+            }
+            QQC2.Label {
+                text: iconSize.value + " px" + (iconSize.value === 24 ? "  (Windows 11)" : "")
+            }
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: "Knopfgröße:"
+            QQC2.Slider {
+                id: buttonSize
+                from: 20
+                to: 80
+                stepSize: 1
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 12
+            }
+            QQC2.Label {
+                text: buttonSize.value + " px" + (buttonSize.value === 40 ? "  (Windows 11)" : "")
+            }
+        }
+
+        QQC2.Label {
+            text: "Der Knopf ist das Feld, das beim Drüberfahren aufleuchtet.\nEr wird nie größer als die Leiste."
+            font: Kirigami.Theme.smallFont
+            opacity: 0.7
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: "Abstand zwischen Knöpfen:"
+            QQC2.Slider {
+                id: spacing
+                from: 0
+                to: 24
+                stepSize: 1
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 12
+            }
+            QQC2.Label {
+                text: spacing.value + " px"
+            }
+        }
+
+        Item {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: "Aussehen"
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: "Ecken abrunden:"
+            QQC2.Slider {
+                id: hoverRadius
+                from: 0
+                to: 20
+                stepSize: 1
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 12
+            }
+            QQC2.Label {
+                text: hoverRadius.value + " px"
+            }
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: "Helligkeit beim Drüberfahren:"
+            QQC2.Slider {
+                id: hoverStrength
+                from: 2
+                to: 30
+                stepSize: 1
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 12
+            }
+            QQC2.Label {
+                text: hoverStrength.value + " %"
+            }
+        }
+
+        QQC2.ComboBox {
+            id: indicatorStyle
+            Kirigami.FormData.label: "Laufende Programme anzeigen:"
+            model: ["Strich (wie Windows 11)", "Punkt", "Gar nicht"]
+        }
+
+        QQC2.CheckBox {
+            id: indicatorAccent
+            text: "Aktives Fenster in Akzentfarbe markieren"
+        }
+    }
+}
