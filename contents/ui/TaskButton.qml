@@ -147,6 +147,8 @@ PlasmaCore.ToolTipArea {
         // Wie bei Windows 11: beim Klicken kurz kleiner
         width: mouse.pressed ? Math.round(rootItem.iconSize * 0.85) : rootItem.iconSize
         height: width
+        // Nicht auf Standardgrößen (16/22/32/48) runden – jede Pixelgröße erlauben
+        roundToIconSize: false
         source: model.decoration
         active: task.hovered
         Behavior on width {
