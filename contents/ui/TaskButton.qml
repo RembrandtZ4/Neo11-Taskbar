@@ -328,18 +328,20 @@ PlasmaCore.ToolTipArea {
             }
         }
         PlasmaExtras.MenuItem {
+            text: "Taskleiste einrichten …"
+            icon: "configure"
+            onClicked: Plasmoid.internalAction("configure").trigger()
+        }
+        // Wie bei Windows 11: „Schließen“ steht ganz unten
+        PlasmaExtras.MenuItem {
+            separator: true
+            visible: task.model.IsWindow === true && task.model.IsClosable !== false
+        }
+        PlasmaExtras.MenuItem {
             visible: task.model.IsWindow === true && task.model.IsClosable !== false
             text: task.isGroup ? "Alle Fenster schließen" : "Fenster schließen"
             icon: "window-close"
             onClicked: task.tasksModel.requestClose(task.modelIndex())
-        }
-        PlasmaExtras.MenuItem {
-            separator: true
-        }
-        PlasmaExtras.MenuItem {
-            text: "Taskleiste einrichten …"
-            icon: "configure"
-            onClicked: Plasmoid.internalAction("configure").trigger()
         }
     }
 }
