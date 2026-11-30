@@ -32,32 +32,41 @@ PlasmaCore.Dialog {
     property int gap: Kirigami.Units.smallSpacing * 2
 
     // Erst öffnen, wenn die Einträge aufgebaut sind – sonst misst Plasma ein leeres Menü (nur ein Strich).
-    // Position selbst berechnen (statt visualParent), damit ein Abstand zur Leiste möglich ist.
+    // Die Stelle berechnet Plasma selbst (popupPosition, wie bei normalen Popups); wir rücken sie nur um
+    // „gap“ von der Leiste weg und öffnen dann frei schwebend mit runden Ecken rundum.
     function openFor(item) {
-        visualParent = null;
         Qt.callLater(function () {
-            const p = item.mapToGlobal(0, 0);
+            visualParent = null;
             const w = mainItem.menuWidth + menu.margins.left + menu.margins.right;
             const h = mainItem.menuHeight + menu.margins.top + menu.margins.bottom;
-            const scr = item.Window.window ? item.Window.window.screen : null;
-            const g = scr ? scr.geometry : Qt.rect(0, 0, 100000, 100000);
-            const sx = g.x, sw = g.width, sy = g.y, sh = g.height;
-            let x = p.x + item.width / 2 - w / 2;
-            let y;
+            location = Plasmoid.location;
+            const pt = menu.popupPosition(item, Qt.size(w, h), Qt.AlignCenter);
+            location = PlasmaCore.Types.Floating;
+            let x = pt.x, y = pt.y;
             switch (Plasmoid.location) {
-            case PlasmaCore.Types.TopEdge:
-                y = p.y + item.height + gap; break;
-            case PlasmaCore.Types.LeftEdge:
-                x = p.x + item.width + gap; y = p.y; break;
-            case PlasmaCore.Types.RightEdge:
-                x = p.x - w - gap; y = p.y; break;
-            default:
-                y = p.y - h - gap;
+            case PlasmaCore.Types.TopEdge: y += gap; break;
+            case PlasmaCore.Types.LeftEdge: x += gap; break;
+            case PlasmaCore.Types.RightEdge: x -= gap; break;
+            default: y -= gap;
             }
-            menu.x = Math.round(Math.max(sx + gap, Math.min(x, sx + sw - w - gap)));
-            menu.y = Math.round(Math.max(sy + gap, Math.min(y, sy + sh - h - gap)));
+            menu.x = Math.round(x);
+            menu.y = Math.round(y);
             visible = true;
             mainItem.forceActiveFocus();
+            // Vor dem ersten Anzeigen kennt Plasma den Rahmen noch nicht (Ränder = 0) → mit echter Größe nachrücken
+            const ax = pt.x + w / 2, bottom = pt.y + h, right = pt.x + w;
+            Qt.callLater(function () {
+                switch (Plasmoid.location) {
+                case PlasmaCore.Types.TopEdge: break;
+                case PlasmaCore.Types.LeftEdge: break;
+                case PlasmaCore.Types.RightEdge: menu.x = Math.round(right - menu.width - gap); break;
+                default: menu.y = Math.round(bottom - menu.height - gap);
+                }
+                if (Plasmoid.location === PlasmaCore.Types.TopEdge || Plasmoid.location === PlasmaCore.Types.BottomEdge
+                        || Plasmoid.location === PlasmaCore.Types.Floating) {
+                    menu.x = Math.round(ax - menu.width / 2);
+                }
+            });
         });
     }
 
