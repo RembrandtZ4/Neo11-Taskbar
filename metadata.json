@@ -15,7 +15,7 @@
         "License": "GPL-2.0+",
         "Name": "Neo11 Taskbar",
         "Name[de]": "Neo11 Taskleiste",
-        "Version": "1.0.15",
+        "Version": "1.0.16",
         "Website": "https://github.com/RembrandtZ4/Neo11-Taskbar"
     },
     "X-Plasma-API-Minimum-Version": "6.0",

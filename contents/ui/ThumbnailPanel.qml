@@ -62,11 +62,17 @@ Item {
                 width: panel.thumbWidth + Kirigami.Units.smallSpacing * 2
                 height: column.implicitHeight + Kirigami.Units.smallSpacing * 2
 
+                // Hover für die ganze Vorschau (auch über dem ✕). Mit thumbMouse.containsMouse ging der
+                // Hover beim ✕ verloren → ✕ verschwand → Hover wieder da … und alles flackerte.
+                HoverHandler {
+                    id: thumbHover
+                }
+
                 Rectangle {
                     anchors.fill: parent
                     radius: 6
                     readonly property color base: Kirigami.Theme.textColor
-                    color: thumbMouse.containsMouse ? Qt.rgba(base.r, base.g, base.b, 0.08) : "transparent"
+                    color: thumbHover.hovered ? Qt.rgba(base.r, base.g, base.b, 0.08) : "transparent"
                 }
 
                 Column {
@@ -122,7 +128,7 @@ Item {
 
                 // Schließen-Knopf oben rechts (wie Windows 11)
                 Rectangle {
-                    visible: thumbMouse.containsMouse
+                    visible: thumbHover.hovered
                     width: Kirigami.Units.iconSizes.small + 6
                     height: width
                     radius: 4
