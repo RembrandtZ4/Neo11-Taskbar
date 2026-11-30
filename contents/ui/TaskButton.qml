@@ -61,7 +61,17 @@ PlasmaCore.ToolTipArea {
 
     onXChanged: Qt.callLater(publishGeometry)
     onYChanged: Qt.callLater(publishGeometry)
+    onWidthChanged: Qt.callLater(publishGeometry)
+    onHeightChanged: Qt.callLater(publishGeometry)
     Component.onCompleted: Qt.callLater(publishGeometry)
+
+    // Angeheftete Programme: Der Button existiert schon vor dem Start (ohne Fenster) und wird beim Start zum
+    // Fenster-Button, ohne sich zu bewegen. Dann ebenfalls die Position melden – sonst weiß KWin nicht, wohin
+    // es beim Minimieren animieren soll, und lässt die Animation weg. Ebenso bei neuen Fenstern in einer Gruppe.
+    readonly property bool isWindow: model.IsWindow === true
+    readonly property var winIds: model.WinIdList
+    onIsWindowChanged: Qt.callLater(publishGeometry)
+    onWinIdsChanged: Qt.callLater(publishGeometry)
 
     function activate(modifiers) {
         if (modifiers & Qt.ShiftModifier) {
