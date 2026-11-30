@@ -17,6 +17,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PC3
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 
 PlasmaCore.Dialog {
     id: menu
@@ -28,41 +29,26 @@ PlasmaCore.Dialog {
     hideOnWindowDeactivate: true
     location: Plasmoid.location
 
-    // Abstand zur Taskleiste: das Menü schwebt wie in Windows 11 etwas darüber
+    // Abstand zur Taskleiste: das Menü schwebt wie in Windows 11 etwas darüber.
+    // Plasma heftet Popups immer direkt an die Leiste. Darum ist das Fenster selbst durchsichtig und um
+    // „gap“ größer; den Menühintergrund (Plasma-Stil wie das Startmenü) zeichnen wir selbst mit Abstand.
     property int gap: Kirigami.Units.smallSpacing * 2
+    readonly property bool gapAtTop: Plasmoid.location === PlasmaCore.Types.TopEdge
+    backgroundHints: PlasmaCore.Dialog.NoBackground
 
-    // Erst öffnen, wenn die Einträge aufgebaut sind – sonst misst Plasma ein leeres Menü (nur ein Strich).
-    // Plasma setzt das Menü wie gewohnt an die Leiste; danach rücken wir es um „gap“ davon weg.
+    // Erst öffnen, wenn die Einträge aufgebaut sind – sonst misst Plasma ein leeres Menü (nur ein Strich)
     function openFor(item) {
         visualParent = item;
         Qt.callLater(function () {
             visible = true;
             mainItem.forceActiveFocus();
-            nudgeTimer.restart();
         });
-    }
-
-    // Solange visualParent gesetzt ist, legt Plasma das Menü immer wieder an die Leiste.
-    // Darum: Stelle übernehmen, visualParent lösen und dann frei um „gap“ verschieben.
-    function nudge() {
-        if (!visible) {
-            return;
-        }
-        let nx = x, ny = y;
-        switch (Plasmoid.location) {
-        case PlasmaCore.Types.TopEdge: ny += gap; break;
-        case PlasmaCore.Types.LeftEdge: nx += gap; break;
-        case PlasmaCore.Types.RightEdge: nx -= gap; break;
-        default: ny -= gap;
-        }
-        visualParent = null;
-        x = nx;
-        y = ny;
     }
 
     mainItem: FocusScope {
         readonly property real menuWidth: Math.max(Kirigami.Units.gridUnit * 12, column.implicitWidth)
-        readonly property real menuHeight: column.implicitHeight
+                                          + bg.margins.left + bg.margins.right
+        readonly property real menuHeight: column.implicitHeight + bg.margins.top + bg.margins.bottom + menu.gap
         // PlasmaCore.Dialog richtet die Fenstergröße nach Breite/Höhe und den Layout-Werten des Inhalts
         width: menuWidth
         height: menuHeight
@@ -76,16 +62,22 @@ PlasmaCore.Dialog {
         Layout.maximumHeight: menuHeight
         Keys.onEscapePressed: menu.visible = false
 
-        Timer {
-            id: nudgeTimer
-            interval: 40
-            onTriggered: menu.nudge()
+        KSvg.FrameSvgItem {
+            id: bg
+            imagePath: "dialogs/background"
+            anchors.fill: parent
+            anchors.topMargin: menu.gapAtTop ? menu.gap : 0
+            anchors.bottomMargin: menu.gapAtTop ? 0 : menu.gap
         }
 
         ColumnLayout {
             id: column
-            anchors.left: parent.left
-            anchors.right: parent.right
+            anchors.left: bg.left
+            anchors.right: bg.right
+            anchors.top: bg.top
+            anchors.leftMargin: bg.margins.left
+            anchors.rightMargin: bg.margins.right
+            anchors.topMargin: bg.margins.top
             spacing: 1
 
             Repeater {
