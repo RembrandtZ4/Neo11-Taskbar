@@ -26,48 +26,32 @@ PlasmaCore.Dialog {
     type: PlasmaCore.Dialog.PopupMenu
     flags: Qt.WindowStaysOnTopHint
     hideOnWindowDeactivate: true
-    location: PlasmaCore.Types.Floating
+    location: Plasmoid.location
 
     // Abstand zur Taskleiste: das Menü schwebt wie in Windows 11 etwas darüber
     property int gap: Kirigami.Units.smallSpacing * 2
 
     // Erst öffnen, wenn die Einträge aufgebaut sind – sonst misst Plasma ein leeres Menü (nur ein Strich).
-    // Die Stelle berechnet Plasma selbst (popupPosition, wie bei normalen Popups); wir rücken sie nur um
-    // „gap“ von der Leiste weg und öffnen dann frei schwebend mit runden Ecken rundum.
+    // Plasma setzt das Menü wie gewohnt an die Leiste; danach rücken wir es um „gap“ davon weg.
     function openFor(item) {
+        visualParent = item;
         Qt.callLater(function () {
-            visualParent = null;
-            const w = mainItem.menuWidth + menu.margins.left + menu.margins.right;
-            const h = mainItem.menuHeight + menu.margins.top + menu.margins.bottom;
-            location = Plasmoid.location;
-            const pt = menu.popupPosition(item, Qt.size(w, h), Qt.AlignCenter);
-            location = PlasmaCore.Types.Floating;
-            let x = pt.x, y = pt.y;
-            switch (Plasmoid.location) {
-            case PlasmaCore.Types.TopEdge: y += gap; break;
-            case PlasmaCore.Types.LeftEdge: x += gap; break;
-            case PlasmaCore.Types.RightEdge: x -= gap; break;
-            default: y -= gap;
-            }
-            menu.x = Math.round(x);
-            menu.y = Math.round(y);
             visible = true;
             mainItem.forceActiveFocus();
-            // Vor dem ersten Anzeigen kennt Plasma den Rahmen noch nicht (Ränder = 0) → mit echter Größe nachrücken
-            const ax = pt.x + w / 2, bottom = pt.y + h, right = pt.x + w;
-            Qt.callLater(function () {
-                switch (Plasmoid.location) {
-                case PlasmaCore.Types.TopEdge: break;
-                case PlasmaCore.Types.LeftEdge: break;
-                case PlasmaCore.Types.RightEdge: menu.x = Math.round(right - menu.width - gap); break;
-                default: menu.y = Math.round(bottom - menu.height - gap);
-                }
-                if (Plasmoid.location === PlasmaCore.Types.TopEdge || Plasmoid.location === PlasmaCore.Types.BottomEdge
-                        || Plasmoid.location === PlasmaCore.Types.Floating) {
-                    menu.x = Math.round(ax - menu.width / 2);
-                }
-            });
+            Qt.callLater(nudge);
         });
+    }
+
+    function nudge() {
+        if (!visible) {
+            return;
+        }
+        switch (Plasmoid.location) {
+        case PlasmaCore.Types.TopEdge: y = y + gap; break;
+        case PlasmaCore.Types.LeftEdge: x = x + gap; break;
+        case PlasmaCore.Types.RightEdge: x = x - gap; break;
+        default: y = y - gap;
+        }
     }
 
     mainItem: FocusScope {
