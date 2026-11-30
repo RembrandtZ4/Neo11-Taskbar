@@ -42,7 +42,19 @@ PlasmaCore.Dialog {
         Qt.callLater(function () {
             visible = true;
             mainItem.forceActiveFocus();
+            replaceTimer.restart();
         });
+    }
+
+    // Beim ersten Öffnen wächst das Fenster erst nach dem Platzieren auf seine volle Höhe – nach unten
+    // hinter die Leiste (Abstand und runde Ecken verschwinden). Darum kurz danach neu anlegen lassen.
+    function replace() {
+        if (!visible || !visualParent) {
+            return;
+        }
+        const vp = visualParent;
+        visualParent = null;
+        visualParent = vp;
     }
 
     mainItem: FocusScope {
@@ -61,6 +73,12 @@ PlasmaCore.Dialog {
         Layout.preferredHeight: menuHeight
         Layout.maximumHeight: menuHeight
         Keys.onEscapePressed: menu.visible = false
+
+        Timer {
+            id: replaceTimer
+            interval: 30
+            onTriggered: menu.replace()
+        }
 
         KSvg.FrameSvgItem {
             id: bg
