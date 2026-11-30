@@ -38,20 +38,32 @@ PlasmaCore.Dialog {
         Qt.callLater(function () {
             visible = true;
             mainItem.forceActiveFocus();
-            Qt.callLater(nudge);
+            nudgeTimer.restart();
         });
+    }
+
+    // Solange visualParent gesetzt ist, legt Plasma das Menü immer wieder an die Leiste.
+    // Darum: Stelle übernehmen, visualParent lösen und dann frei um „gap“ verschieben.
+    Timer {
+        id: nudgeTimer
+        interval: 40
+        onTriggered: menu.nudge()
     }
 
     function nudge() {
         if (!visible) {
             return;
         }
+        let nx = x, ny = y;
         switch (Plasmoid.location) {
-        case PlasmaCore.Types.TopEdge: y = y + gap; break;
-        case PlasmaCore.Types.LeftEdge: x = x + gap; break;
-        case PlasmaCore.Types.RightEdge: x = x - gap; break;
-        default: y = y - gap;
+        case PlasmaCore.Types.TopEdge: ny += gap; break;
+        case PlasmaCore.Types.LeftEdge: nx += gap; break;
+        case PlasmaCore.Types.RightEdge: nx -= gap; break;
+        default: ny -= gap;
         }
+        visualParent = null;
+        x = nx;
+        y = ny;
     }
 
     mainItem: FocusScope {
