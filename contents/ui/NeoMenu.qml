@@ -44,12 +44,6 @@ PlasmaCore.Dialog {
 
     // Solange visualParent gesetzt ist, legt Plasma das Menü immer wieder an die Leiste.
     // Darum: Stelle übernehmen, visualParent lösen und dann frei um „gap“ verschieben.
-    Timer {
-        id: nudgeTimer
-        interval: 40
-        onTriggered: menu.nudge()
-    }
-
     function nudge() {
         if (!visible) {
             return;
@@ -81,6 +75,12 @@ PlasmaCore.Dialog {
         Layout.preferredHeight: menuHeight
         Layout.maximumHeight: menuHeight
         Keys.onEscapePressed: menu.visible = false
+
+        Timer {
+            id: nudgeTimer
+            interval: 40
+            onTriggered: menu.nudge()
+        }
 
         ColumnLayout {
             id: column
