@@ -27,15 +27,29 @@ PlasmaCore.Dialog {
     hideOnWindowDeactivate: true
     location: Plasmoid.location
 
+    // Erst öffnen, wenn die Einträge aufgebaut sind – sonst misst Plasma ein leeres Menü (nur ein Strich)
     function openFor(item) {
         visualParent = item;
-        visible = true;
-        mainItem.forceActiveFocus();
+        Qt.callLater(function () {
+            visible = true;
+            mainItem.forceActiveFocus();
+        });
     }
 
     mainItem: FocusScope {
-        implicitWidth: Math.max(Kirigami.Units.gridUnit * 12, column.implicitWidth)
-        implicitHeight: column.implicitHeight
+        readonly property real menuWidth: Math.max(Kirigami.Units.gridUnit * 12, column.implicitWidth)
+        readonly property real menuHeight: column.implicitHeight
+        // PlasmaCore.Dialog richtet die Fenstergröße nach Breite/Höhe und den Layout-Werten des Inhalts
+        width: menuWidth
+        height: menuHeight
+        implicitWidth: menuWidth
+        implicitHeight: menuHeight
+        Layout.minimumWidth: menuWidth
+        Layout.preferredWidth: menuWidth
+        Layout.maximumWidth: menuWidth
+        Layout.minimumHeight: menuHeight
+        Layout.preferredHeight: menuHeight
+        Layout.maximumHeight: menuHeight
         Keys.onEscapePressed: menu.visible = false
 
         ColumnLayout {
