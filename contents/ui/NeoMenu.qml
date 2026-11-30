@@ -12,6 +12,7 @@
 */
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PC3
@@ -25,12 +26,36 @@ PlasmaCore.Dialog {
     type: PlasmaCore.Dialog.PopupMenu
     flags: Qt.WindowStaysOnTopHint
     hideOnWindowDeactivate: true
-    location: Plasmoid.location
+    location: PlasmaCore.Types.Floating
 
-    // Erst öffnen, wenn die Einträge aufgebaut sind – sonst misst Plasma ein leeres Menü (nur ein Strich)
+    // Abstand zur Taskleiste: das Menü schwebt wie in Windows 11 etwas darüber
+    property int gap: Kirigami.Units.smallSpacing * 2
+
+    // Erst öffnen, wenn die Einträge aufgebaut sind – sonst misst Plasma ein leeres Menü (nur ein Strich).
+    // Position selbst berechnen (statt visualParent), damit ein Abstand zur Leiste möglich ist.
     function openFor(item) {
-        visualParent = item;
+        visualParent = null;
         Qt.callLater(function () {
+            const p = item.mapToGlobal(0, 0);
+            const w = mainItem.menuWidth + menu.margins.left + menu.margins.right;
+            const h = mainItem.menuHeight + menu.margins.top + menu.margins.bottom;
+            const scr = item.Window.window ? item.Window.window.screen : null;
+            const g = scr ? scr.geometry : Qt.rect(0, 0, 100000, 100000);
+            const sx = g.x, sw = g.width, sy = g.y, sh = g.height;
+            let x = p.x + item.width / 2 - w / 2;
+            let y;
+            switch (Plasmoid.location) {
+            case PlasmaCore.Types.TopEdge:
+                y = p.y + item.height + gap; break;
+            case PlasmaCore.Types.LeftEdge:
+                x = p.x + item.width + gap; y = p.y; break;
+            case PlasmaCore.Types.RightEdge:
+                x = p.x - w - gap; y = p.y; break;
+            default:
+                y = p.y - h - gap;
+            }
+            menu.x = Math.round(Math.max(sx + gap, Math.min(x, sx + sw - w - gap)));
+            menu.y = Math.round(Math.max(sy + gap, Math.min(y, sy + sh - h - gap)));
             visible = true;
             mainItem.forceActiveFocus();
         });
