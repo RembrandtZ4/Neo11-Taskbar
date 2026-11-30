@@ -231,7 +231,14 @@ PlasmaCore.ToolTipArea {
             task.pressPos = Qt.point(event.x, event.y);
             if (event.button === Qt.RightButton) {
                 task.hideImmediately();
-                task.openContextMenu();
+                // Zweiter Rechtsklick auf dasselbe Symbol schließt das Menü wieder. Der Klick lässt das Menü
+                // schon durch den Fokuswechsel zugehen – darum zählt auch „gerade eben geschlossen“.
+                if (contextMenu.visible || Date.now() - contextMenu.closedAt < 400) {
+                    contextMenu.visible = false;
+                    contextMenu.closedAt = 0;
+                } else {
+                    task.openContextMenu();
+                }
             }
         }
 

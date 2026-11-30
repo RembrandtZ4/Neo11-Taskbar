@@ -23,6 +23,8 @@ PlasmaCore.Dialog {
     id: menu
 
     property var entries: []
+    property double closedAt: 0
+    onVisibleChanged: if (!visible) closedAt = Date.now()
 
     type: PlasmaCore.Dialog.PopupMenu
     flags: Qt.WindowStaysOnTopHint
