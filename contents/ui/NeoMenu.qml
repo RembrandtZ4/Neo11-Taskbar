@@ -12,10 +12,12 @@
 */
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PC3
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 
 PlasmaCore.Dialog {
     id: menu
@@ -26,6 +28,16 @@ PlasmaCore.Dialog {
     flags: Qt.WindowStaysOnTopHint
     hideOnWindowDeactivate: true
     location: Plasmoid.location
+
+    // Abstand zur Taskleiste: das Menü schwebt wie in Windows 11 etwas darüber.
+    // Plasma heftet Popups immer direkt an die Leiste. Darum ist das Fenster selbst durchsichtig und um
+    // „gap“ größer; den Menühintergrund (Plasma-Stil wie das Startmenü) zeichnen wir selbst mit Abstand.
+    property int gap: Kirigami.Units.smallSpacing * 2
+    readonly property bool gapAtTop: Plasmoid.location === PlasmaCore.Types.TopEdge
+    backgroundHints: PlasmaCore.Dialog.NoBackground
+    // Innenabstand fest statt aus dem Plasma-Rahmen: Dessen Maße kennt Plasma erst nach dem ersten Anzeigen –
+    // sonst wächst das Menü beim ersten Öffnen nachträglich hinter die Leiste.
+    readonly property int pad: Math.round(Kirigami.Units.smallSpacing * 1.5)
 
     // Erst öffnen, wenn die Einträge aufgebaut sind – sonst misst Plasma ein leeres Menü (nur ein Strich)
     function openFor(item) {
@@ -38,7 +50,8 @@ PlasmaCore.Dialog {
 
     mainItem: FocusScope {
         readonly property real menuWidth: Math.max(Kirigami.Units.gridUnit * 12, column.implicitWidth)
-        readonly property real menuHeight: column.implicitHeight
+                                          + menu.pad * 2
+        readonly property real menuHeight: column.implicitHeight + menu.pad * 2 + menu.gap
         // PlasmaCore.Dialog richtet die Fenstergröße nach Breite/Höhe und den Layout-Werten des Inhalts
         width: menuWidth
         height: menuHeight
@@ -52,10 +65,23 @@ PlasmaCore.Dialog {
         Layout.maximumHeight: menuHeight
         Keys.onEscapePressed: menu.visible = false
 
+
+        KSvg.FrameSvgItem {
+            id: bg
+            imagePath: "dialogs/background"
+            anchors.fill: parent
+            anchors.topMargin: menu.gapAtTop ? menu.gap : 0
+            anchors.bottomMargin: menu.gapAtTop ? 0 : menu.gap
+        }
+
         ColumnLayout {
             id: column
-            anchors.left: parent.left
-            anchors.right: parent.right
+            anchors.left: bg.left
+            anchors.right: bg.right
+            anchors.top: bg.top
+            anchors.leftMargin: menu.pad
+            anchors.rightMargin: menu.pad
+            anchors.topMargin: menu.pad
             spacing: 1
 
             Repeater {
