@@ -35,6 +35,9 @@ PlasmaCore.Dialog {
     property int gap: Kirigami.Units.smallSpacing * 2
     readonly property bool gapAtTop: Plasmoid.location === PlasmaCore.Types.TopEdge
     backgroundHints: PlasmaCore.Dialog.NoBackground
+    // Innenabstand fest statt aus dem Plasma-Rahmen: Dessen Maße kennt Plasma erst nach dem ersten Anzeigen –
+    // sonst wächst das Menü beim ersten Öffnen nachträglich hinter die Leiste.
+    readonly property int pad: Math.round(Kirigami.Units.smallSpacing * 1.5)
 
     // Erst öffnen, wenn die Einträge aufgebaut sind – sonst misst Plasma ein leeres Menü (nur ein Strich)
     function openFor(item) {
@@ -42,25 +45,13 @@ PlasmaCore.Dialog {
         Qt.callLater(function () {
             visible = true;
             mainItem.forceActiveFocus();
-            replaceTimer.restart();
         });
-    }
-
-    // Beim ersten Öffnen wächst das Fenster erst nach dem Platzieren auf seine volle Höhe – nach unten
-    // hinter die Leiste (Abstand und runde Ecken verschwinden). Darum kurz danach neu anlegen lassen.
-    function replace() {
-        if (!visible || !visualParent) {
-            return;
-        }
-        const vp = visualParent;
-        visualParent = null;
-        visualParent = vp;
     }
 
     mainItem: FocusScope {
         readonly property real menuWidth: Math.max(Kirigami.Units.gridUnit * 12, column.implicitWidth)
-                                          + bg.margins.left + bg.margins.right
-        readonly property real menuHeight: column.implicitHeight + bg.margins.top + bg.margins.bottom + menu.gap
+                                          + menu.pad * 2
+        readonly property real menuHeight: column.implicitHeight + menu.pad * 2 + menu.gap
         // PlasmaCore.Dialog richtet die Fenstergröße nach Breite/Höhe und den Layout-Werten des Inhalts
         width: menuWidth
         height: menuHeight
@@ -74,11 +65,6 @@ PlasmaCore.Dialog {
         Layout.maximumHeight: menuHeight
         Keys.onEscapePressed: menu.visible = false
 
-        Timer {
-            id: replaceTimer
-            interval: 30
-            onTriggered: menu.replace()
-        }
 
         KSvg.FrameSvgItem {
             id: bg
@@ -93,9 +79,9 @@ PlasmaCore.Dialog {
             anchors.left: bg.left
             anchors.right: bg.right
             anchors.top: bg.top
-            anchors.leftMargin: bg.margins.left
-            anchors.rightMargin: bg.margins.right
-            anchors.topMargin: bg.margins.top
+            anchors.leftMargin: menu.pad
+            anchors.rightMargin: menu.pad
+            anchors.topMargin: menu.pad
             spacing: 1
 
             Repeater {
