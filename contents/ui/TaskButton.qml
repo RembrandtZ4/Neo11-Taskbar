@@ -7,7 +7,6 @@
 import QtQuick
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
-import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
 import org.kde.taskmanager as TaskManager
 
@@ -36,7 +35,7 @@ PlasmaCore.ToolTipArea {
 
     // Vorschau beim Drüberfahren: geöffnete Fenster mit Vorschaubild, angeheftete Programme mit Namen
     location: Plasmoid.location
-    active: cfg.showToolTips && contextMenu.status !== PlasmaExtras.Menu.Open && rootItem.dragFrom < 0
+    active: cfg.showToolTips && !contextMenu.visible && rootItem.dragFrom < 0
     interactive: model.IsWindow === true && cfg.showThumbnails
     mainText: model.AppName || model.display || ""
     subText: model.IsWindow === true && !cfg.showThumbnails ? (model.display || "") : ""
@@ -232,9 +231,7 @@ PlasmaCore.ToolTipArea {
             task.pressPos = Qt.point(event.x, event.y);
             if (event.button === Qt.RightButton) {
                 task.hideImmediately();
-                contextMenu.pinned = contextMenu.launcherUrl !== ""
-                    && tasksModel.launcherPosition(task.model.LauncherUrlWithoutIcon) >= 0;
-                contextMenu.openRelative();
+                task.openContextMenu();
             }
         }
 
@@ -278,70 +275,39 @@ PlasmaCore.ToolTipArea {
         onWheel: wheel => wheel.accepted = false
     }
 
-    PlasmaExtras.Menu {
+    NeoMenu {
         id: contextMenu
-        visualParent: task
-        placement: {
-            switch (Plasmoid.location) {
-            case PlasmaCore.Types.TopEdge:
-                return PlasmaExtras.Menu.BottomPosedLeftAlignedPopup;
-            case PlasmaCore.Types.LeftEdge:
-                return PlasmaExtras.Menu.RightPosedTopAlignedPopup;
-            case PlasmaCore.Types.RightEdge:
-                return PlasmaExtras.Menu.LeftPosedTopAlignedPopup;
-            default:
-                return PlasmaExtras.Menu.TopPosedLeftAlignedPopup;
-            }
-        }
+    }
 
-        readonly property string launcherUrl: (task.model.LauncherUrlWithoutIcon || "").toString()
-        property bool pinned: false
-
-        PlasmaExtras.MenuItem {
-            section: true
-            text: task.model.AppName || task.model.display || ""
+    // Einträge werden beim Öffnen zusammengestellt – wie bei Windows 11 steht „Schließen“ ganz unten
+    function openContextMenu() {
+        const launcherUrl = (task.model.LauncherUrlWithoutIcon || "").toString();
+        const pinned = launcherUrl !== "" && tasksModel.launcherPosition(task.model.LauncherUrlWithoutIcon) >= 0;
+        const isWindow = task.model.IsWindow === true;
+        let e = [{ header: task.model.AppName || task.model.display || "" }];
+        e.push({
+            text: isWindow ? "Neues Fenster" : "Öffnen",
+            icon: isWindow ? "window-new" : "media-playback-start",
+            action: () => isWindow ? task.tasksModel.requestNewInstance(task.modelIndex())
+                                   : task.tasksModel.requestActivate(task.modelIndex())
+        });
+        e.push({ separator: true });
+        if (launcherUrl !== "" && task.model.IsStartup !== true) {
+            e.push({
+                text: pinned ? "Von Taskleiste lösen" : "An Taskleiste anheften",
+                icon: pinned ? "window-unpin" : "window-pin",
+                action: () => pinned ? task.tasksModel.requestRemoveLauncher(task.model.LauncherUrlWithoutIcon)
+                                     : task.tasksModel.requestAddLauncher(task.model.LauncherUrl)
+            });
         }
-        PlasmaExtras.MenuItem {
-            text: task.model.IsWindow === true ? "Neues Fenster" : "Öffnen"
-            icon: task.model.IsWindow === true ? "window-new" : "media-playback-start"
-            onClicked: {
-                if (task.model.IsWindow === true) {
-                    task.tasksModel.requestNewInstance(task.modelIndex());
-                } else {
-                    task.tasksModel.requestActivate(task.modelIndex());
-                }
-            }
+        e.push({ text: "Taskleiste einrichten …", icon: "configure",
+                 action: () => Plasmoid.internalAction("configure").trigger() });
+        if (isWindow && task.model.IsClosable !== false) {
+            e.push({ separator: true });
+            e.push({ text: task.isGroup ? "Alle Fenster schließen" : "Fenster schließen", icon: "window-close",
+                     action: () => task.tasksModel.requestClose(task.modelIndex()) });
         }
-        PlasmaExtras.MenuItem {
-            separator: true
-        }
-        PlasmaExtras.MenuItem {
-            visible: contextMenu.launcherUrl !== "" && task.model.IsStartup !== true
-            text: contextMenu.pinned ? "Von Taskleiste lösen" : "An Taskleiste anheften"
-            icon: contextMenu.pinned ? "window-unpin" : "window-pin"
-            onClicked: {
-                if (contextMenu.pinned) {
-                    task.tasksModel.requestRemoveLauncher(task.model.LauncherUrlWithoutIcon);
-                } else {
-                    task.tasksModel.requestAddLauncher(task.model.LauncherUrl);
-                }
-            }
-        }
-        PlasmaExtras.MenuItem {
-            text: "Taskleiste einrichten …"
-            icon: "configure"
-            onClicked: Plasmoid.internalAction("configure").trigger()
-        }
-        // Wie bei Windows 11: „Schließen“ steht ganz unten
-        PlasmaExtras.MenuItem {
-            separator: true
-            visible: task.model.IsWindow === true && task.model.IsClosable !== false
-        }
-        PlasmaExtras.MenuItem {
-            visible: task.model.IsWindow === true && task.model.IsClosable !== false
-            text: task.isGroup ? "Alle Fenster schließen" : "Fenster schließen"
-            icon: "window-close"
-            onClicked: task.tasksModel.requestClose(task.modelIndex())
-        }
+        contextMenu.entries = e;
+        contextMenu.openFor(task);
     }
 }
