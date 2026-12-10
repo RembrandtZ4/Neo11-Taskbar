@@ -51,6 +51,68 @@ PlasmoidItem {
     Layout.minimumHeight: vertical ? buttonSize : -1
     Layout.preferredHeight: vertical ? grid.implicitHeight : -1
 
+    // Fortschritt/Zähler je Programm (Schlüssel: Name der .desktop-Datei ohne Endung),
+    // empfangen direkt über D-Bus (Unity-LauncherEntry)
+    property var launcherStates: ({})
+
+    function desktopKey(url) {
+        let s = String(url || "");
+        s = s.replace(/^application:\/\//, "").replace(/^applications:/, "");
+        s = s.split("?")[0];
+        s = s.substring(s.lastIndexOf("/") + 1);
+        return s.replace(/\.desktop$/, "").toLowerCase();
+    }
+
+    function unityEntry(service, appUri, props) {
+        const states = Object.assign({}, launcherStates);
+        if (props === null || props === undefined) {
+            for (const k in states) {
+                if (states[k].service === service) {
+                    delete states[k];
+                }
+            }
+        } else {
+            const key = desktopKey(appUri);
+            const old = states[key] || {service: service, progress: 0, progressVisible: false,
+                                        count: 0, countVisible: false, urgent: false};
+            const st = Object.assign({}, old, {service: service});
+            if (props["progress"] !== undefined) st.progress = Number(props["progress"]);
+            if (props["progress-visible"] !== undefined) st.progressVisible = !!props["progress-visible"];
+            if (props["count"] !== undefined) st.count = Number(props["count"]);
+            if (props["count-visible"] !== undefined) st.countVisible = !!props["count-visible"];
+            if (props["urgent"] !== undefined) st.urgent = !!props["urgent"];
+            states[key] = st;
+        }
+        launcherStates = states;
+    }
+
+    readonly property var progressSourceList: {
+        const out = [];
+        for (const line of String(cfg.progressSources || "").split("\n")) {
+            const parts = line.trim().split(/\s+/);
+            if (parts.length >= 2 && parts[0] && parts[1].startsWith("/")) {
+                out.push({service: parts[0], path: parts[1]});
+            }
+        }
+        return out;
+    }
+
+    // eigene Datei über Loader: fehlt das D-Bus-Modul, lädt die Taskleiste trotzdem
+    Loader {
+        id: unityLoader
+        active: cfg.showProgress && root.progressSourceList.length > 0
+        source: "UnityWatcher.qml"
+        onLoaded: item.sources = Qt.binding(() => root.progressSourceList)
+        Connections {
+            target: unityLoader.item
+            ignoreUnknownSignals: true
+            function onEntry(service, appUri, props) {
+                root.unityEntry(service, appUri, props);
+            }
+        }
+        onStatusChanged: if (status === Loader.Error) console.warn("Neo11 Taskleiste: D-Bus-Modul für den Fortschritt fehlt")
+    }
+
     TaskManager.VirtualDesktopInfo {
         id: virtualDesktopInfo
     }

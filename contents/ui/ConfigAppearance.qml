@@ -21,6 +21,7 @@ KCM.SimpleKCM {
     property alias cfg_groupCount: groupCount.checked
     property alias cfg_showProgress: showProgress.checked
     property alias cfg_showProgressCount: showProgressCount.checked
+    property alias cfg_progressSources: progressSources.text
 
     Kirigami.FormLayout {
         QQC2.ComboBox {
@@ -145,6 +146,22 @@ KCM.SimpleKCM {
             id: showProgressCount
             enabled: showProgress.checked
             text: "Zähler oben rechts zeigen (z. B. noch offene Dateien)"
+        }
+        QQC2.TextArea {
+            id: progressSources
+            enabled: showProgress.checked
+            Kirigami.FormData.label: "Quellen (D-Bus):"
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 24
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 4
+            font.family: "monospace"
+            wrapMode: TextEdit.NoWrap
+        }
+        QQC2.Label {
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 24
+            wrapMode: Text.WordWrap
+            opacity: 0.7
+            font: Kirigami.Theme.smallFont
+            text: "Je Zeile: D-Bus-Name und Objektpfad des Programms, das Fortschritt meldet. Neo Explorer ist voreingestellt. Programme, die Plasma direkt unterstützt, laufen zusätzlich über Plasma, wenn verfügbar."
         }
     }
 }

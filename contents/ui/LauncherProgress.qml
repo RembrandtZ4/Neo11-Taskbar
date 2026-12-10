@@ -1,29 +1,52 @@
 /*
-    Fortschritt und Zähler auf dem Symbol (Unity-LauncherEntry über Plasmas SmartLauncher),
-    z. B. der Kopierfortschritt von Neo Explorer oder Downloads im Browser.
-    Eigene Datei, damit die Taskleiste auch dann lädt, wenn das private Plasma-Modul fehlt.
+    Fortschritt und Zähler auf dem Symbol (Unity-LauncherEntry), z. B. der Kopierfortschritt
+    von Neo Explorer oder Downloads im Browser.
+    Zwei Wege, der erste mit Daten gewinnt:
+      1. eigener D-Bus-Empfang (UnityWatcher.qml → rootItem.launcherStates), z. B. Neo Explorer
+      2. Plasmas SmartLauncher, falls dessen QML-Typ geladen ist (seit Plasma 6.6 steckt er im
+         Plugin der KDE-Fensterleiste und ist nur da, wenn die irgendwo läuft)
     SPDX-FileCopyrightText: 2026 RembrandtZ4
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
 import QtQuick
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.private.taskmanager as TaskManagerApplet
 
 Item {
     id: root
     property url launcherUrl
     property bool vertical: false
     property bool showCount: true
+    property var states: ({})
+    property string key: ""
     anchors.fill: parent
 
-    TaskManagerApplet.SmartLauncherItem {
-        id: smart
-        launcherUrl: root.launcherUrl
+    property QtObject smart: null
+
+    Component.onCompleted: {
+        // Plasmas eigener Typ – neuer Modulname zuerst, dann der alte (bis Plasma 6.5)
+        for (const uri of ["plasma.applet.org.kde.plasma.taskmanager", "org.kde.plasma.private.taskmanager"]) {
+            const c = Qt.createComponent(uri, "SmartLauncherItem", Component.PreferSynchronous, root);
+            if (c && c.status === Component.Ready) {
+                const o = c.createObject(root);
+                if (o) {
+                    o.launcherUrl = Qt.binding(() => root.launcherUrl);
+                    smart = o;
+                    break;
+                }
+            }
+        }
     }
 
-    readonly property bool busy: smart.progressVisible
-    readonly property real frac: Math.max(0, Math.min(1, smart.progress / 100))
+    readonly property var own: states ? states[key] : undefined
+    readonly property bool ownBusy: !!own && own.progressVisible
+    readonly property bool smartBusy: !!smart && smart.progressVisible
+
+    readonly property bool busy: ownBusy || smartBusy
+    readonly property real frac: Math.max(0, Math.min(1, ownBusy ? own.progress : (smartBusy ? smart.progress / 100 : 0)))
+    readonly property bool urgent: ownBusy ? own.urgent : (!!smart && smart.urgent)
+    readonly property bool countOn: (!!own && own.countVisible && own.count > 0) || (!!smart && smart.countVisible && smart.count > 0)
+    readonly property int countNum: (!!own && own.countVisible) ? own.count : (smart ? smart.count : 0)
 
     // dünner Balken unten im Knopf (bei senkrechter Leiste: rechts)
     Rectangle {
@@ -37,7 +60,7 @@ Item {
         y: root.vertical ? 5 : parent.height - height - 5
         Rectangle {
             radius: parent.radius
-            color: smart.urgent ? "#e8b339" : Kirigami.Theme.highlightColor
+            color: root.urgent ? "#e8b339" : Kirigami.Theme.highlightColor
             width: root.vertical ? parent.width : Math.max(3, parent.width * root.frac)
             height: root.vertical ? Math.max(3, parent.height * root.frac) : parent.height
             y: root.vertical ? parent.height - height : 0
@@ -48,7 +71,7 @@ Item {
 
     // Zähler oben rechts (z. B. noch offene Dateien)
     Rectangle {
-        visible: root.showCount && smart.countVisible && smart.count > 0
+        visible: root.showCount && root.countOn
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.margins: 2
@@ -59,7 +82,7 @@ Item {
         Text {
             id: countLabel
             anchors.centerIn: parent
-            text: smart.count > 99 ? "99+" : smart.count
+            text: root.countNum > 99 ? "99+" : root.countNum
             color: Kirigami.Theme.highlightedTextColor
             font.pixelSize: Math.round(parent.height * 0.68)
             font.bold: true
