@@ -22,7 +22,41 @@ Item {
     property int style: 0
     property int thickness: 6
     property int margin: 4
-    property color barColor: urgent ? "#e8b339" : Kirigami.Theme.highlightColor
+    property bool useAccent: true
+    property color runColor: "#3b82e6"
+    property color pausedColor: "#e8b339"
+    property color errorColor: "#e5383b"
+    property bool blink: true
+    readonly property string pstate: ownBusy && own.state ? own.state : (urgent ? "paused" : "normal")
+    readonly property bool isError: busy && pstate === "error"
+    property color barColor: isError ? errorColor
+                           : (pstate === "paused" ? pausedColor : (useAccent ? Kirigami.Theme.highlightColor : runColor))
+    Behavior on barColor { ColorAnimation { duration: 180 } }
+
+    // Fehler: Knopf blinkt ein paar Mal rot, danach bleibt der rote Balken stehen
+    onIsErrorChanged: {
+        if (isError && blink) {
+            blinkAnim.restart();
+        } else if (!isError) {
+            blinkAnim.stop();
+            glow.opacity = 0;
+        }
+    }
+    Rectangle {
+        id: glow
+        anchors.fill: parent
+        radius: 4
+        opacity: 0
+        color: Qt.rgba(root.errorColor.r, root.errorColor.g, root.errorColor.b, 0.45)
+        border.width: 1
+        border.color: root.errorColor
+        SequentialAnimation {
+            id: blinkAnim
+            loops: 5
+            NumberAnimation { target: glow; property: "opacity"; to: 1; duration: 260; easing.type: Easing.OutQuad }
+            NumberAnimation { target: glow; property: "opacity"; to: 0; duration: 360; easing.type: Easing.InQuad }
+        }
+    }
     anchors.fill: parent
 
     property QtObject smart: null
@@ -48,7 +82,7 @@ Item {
 
     readonly property bool busy: ownBusy || smartBusy
     readonly property real frac: Math.max(0, Math.min(1, ownBusy ? own.progress : (smartBusy ? smart.progress / 100 : 0)))
-    readonly property bool urgent: ownBusy ? own.urgent : (!!smart && smart.urgent)
+    readonly property bool urgent: ownBusy ? !!own.urgent : (!!smart && smart.urgent)
     readonly property bool countOn: (!!own && own.countVisible && own.count > 0) || (!!smart && smart.countVisible && smart.count > 0)
     readonly property int countNum: (!!own && own.countVisible) ? own.count : (smart ? smart.count : 0)
 

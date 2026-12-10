@@ -201,6 +201,11 @@ PlasmaCore.ToolTipArea {
             item.style = Qt.binding(() => cfg.progressStyle);
             item.thickness = Qt.binding(() => cfg.progressThickness);
             item.margin = Qt.binding(() => cfg.progressMargin);
+            item.useAccent = Qt.binding(() => cfg.progressAccent);
+            item.runColor = Qt.binding(() => cfg.progressColor);
+            item.pausedColor = Qt.binding(() => cfg.progressPausedColor);
+            item.errorColor = Qt.binding(() => cfg.progressErrorColor);
+            item.blink = Qt.binding(() => cfg.progressBlink);
             item.key = Qt.binding(() => rootItem.desktopKey(model.LauncherUrlWithoutIcon));
         }
     }

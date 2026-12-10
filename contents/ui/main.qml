@@ -74,13 +74,16 @@ PlasmoidItem {
         } else {
             const key = desktopKey(appUri);
             const old = states[key] || {service: service, progress: 0, progressVisible: false,
-                                        count: 0, countVisible: false, urgent: false};
+                                        count: 0, countVisible: false, urgent: false, state: "normal"};
             const st = Object.assign({}, old, {service: service});
             if (props["progress"] !== undefined) st.progress = Number(props["progress"]);
             if (props["progress-visible"] !== undefined) st.progressVisible = !!props["progress-visible"];
             if (props["count"] !== undefined) st.count = Number(props["count"]);
             if (props["count-visible"] !== undefined) st.countVisible = !!props["count-visible"];
             if (props["urgent"] !== undefined) st.urgent = !!props["urgent"];
+            // eigener Zusatz von Neo Explorer: "normal" / "paused" / "error"
+            if (props["x-neo-state"] !== undefined) st.state = String(props["x-neo-state"]);
+            else if (props["urgent"] !== undefined) st.state = st.urgent ? "paused" : "normal";
             states[key] = st;
         }
         launcherStates = states;

@@ -7,6 +7,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.kde.kquickcontrols as KQC
 
 KCM.SimpleKCM {
     property alias cfg_alignment: alignment.currentIndex
@@ -24,6 +25,11 @@ KCM.SimpleKCM {
     property alias cfg_progressStyle: progressStyle.currentIndex
     property alias cfg_progressThickness: progressThickness.value
     property alias cfg_progressMargin: progressMargin.value
+    property alias cfg_progressAccent: progressAccent.checked
+    property alias cfg_progressColor: progressColor.color
+    property alias cfg_progressPausedColor: progressPausedColor.color
+    property alias cfg_progressErrorColor: progressErrorColor.color
+    property alias cfg_progressBlink: progressBlink.checked
     property alias cfg_progressSources: progressSources.text
 
     Kirigami.FormLayout {
@@ -167,6 +173,29 @@ KCM.SimpleKCM {
             enabled: showProgress.checked && progressStyle.currentIndex === 0
             Kirigami.FormData.label: "Abstand zum Rand (px):"
             from: 0; to: 20
+        }
+        RowLayout {
+            Kirigami.FormData.label: "Farbe – läuft:"
+            enabled: showProgress.checked
+            QQC2.CheckBox { id: progressAccent; text: "Akzentfarbe" }
+            KQC.ColorButton { id: progressColor; enabled: !progressAccent.checked; dialogTitle: "Farbe – läuft" }
+        }
+        KQC.ColorButton {
+            id: progressPausedColor
+            enabled: showProgress.checked
+            Kirigami.FormData.label: "Farbe – angehalten:"
+            dialogTitle: "Farbe – angehalten"
+        }
+        KQC.ColorButton {
+            id: progressErrorColor
+            enabled: showProgress.checked
+            Kirigami.FormData.label: "Farbe – Fehler:"
+            dialogTitle: "Farbe – Fehler"
+        }
+        QQC2.CheckBox {
+            id: progressBlink
+            enabled: showProgress.checked
+            text: "Bei Fehler Symbol blinken lassen"
         }
         QQC2.TextArea {
             id: progressSources

@@ -20,6 +20,11 @@
     <entry name="progressStyle" type="Int"><default>0</default></entry>
     <entry name="progressThickness" type="Int"><default>6</default></entry>
     <entry name="progressMargin" type="Int"><default>4</default></entry>
+    <entry name="progressAccent" type="Bool"><default>true</default></entry>
+    <entry name="progressColor" type="Color"><default>#3b82e6</default></entry>
+    <entry name="progressPausedColor" type="Color"><default>#e8b339</default></entry>
+    <entry name="progressErrorColor" type="Color"><default>#e5383b</default></entry>
+    <entry name="progressBlink" type="Bool"><default>true</default></entry>
     <entry name="progressSources" type="String"><default>de.rembrandtz4.NeoExplorer /de/rembrandtz4/NeoExplorer/launcher</default></entry>
     <entry name="showThumbnails" type="Bool"><default>true</default></entry>
     <entry name="showToolTips" type="Bool"><default>true</default></entry>
