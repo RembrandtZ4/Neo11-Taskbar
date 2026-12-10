@@ -119,6 +119,26 @@ PlasmaCore.ToolTipArea {
         }
     }
 
+    // Mehrere Fenster in der Gruppe: angedeutete Kacheln dahinter (wie gestapelte Fenster)
+    readonly property int windowCount: isGroup ? Math.max(2, model.ChildCount || 2) : (running ? 1 : 0)
+    Repeater {
+        model: cfg.groupStack ? Math.min(2, task.windowCount - 1) : 0
+        Rectangle {
+            required property int index
+            readonly property int off: (index + 1) * 3
+            z: -1 - index
+            width: task.width - 4 - off
+            height: task.height - 4 - off
+            x: rootItem.vertical ? 2 : 2 + off
+            y: rootItem.vertical ? 2 + off : 2
+            radius: cfg.hoverRadius
+            readonly property color base: Kirigami.Theme.textColor
+            color: Qt.rgba(base.r, base.g, base.b, 0.035)
+            border.width: 1
+            border.color: Qt.rgba(base.r, base.g, base.b, index === 0 ? 0.22 : 0.13)
+        }
+    }
+
     // Hover- und Aktiv-Feld (abgerundet wie bei Windows 11)
     Rectangle {
         id: background
@@ -164,6 +184,41 @@ PlasmaCore.ToolTipArea {
             NumberAnimation {
                 duration: 80
             }
+        }
+    }
+
+    // Fortschritt/Zähler auf dem Symbol (z. B. Kopieren in Neo Explorer) – geladen über Loader,
+    // fehlt das Plasma-Modul, bleibt die Taskleiste trotzdem heil
+    Loader {
+        anchors.fill: parent
+        active: cfg.showProgress && !!model.LauncherUrlWithoutIcon
+        source: "LauncherProgress.qml"
+        onLoaded: {
+            item.launcherUrl = Qt.binding(() => model.LauncherUrlWithoutIcon);
+            item.vertical = Qt.binding(() => rootItem.vertical);
+            item.showCount = Qt.binding(() => cfg.showProgressCount);
+        }
+    }
+
+    // Anzahl Fenster als kleine Zahl (optional)
+    Rectangle {
+        visible: cfg.groupCount && task.windowCount > 1
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        anchors.margins: 3
+        height: Math.round(parent.height * 0.32)
+        width: Math.max(height, groupCountLabel.implicitWidth + 5)
+        radius: height / 2
+        color: Qt.rgba(0.15, 0.15, 0.15, 0.9)
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, 0.25)
+        Text {
+            id: groupCountLabel
+            anchors.centerIn: parent
+            text: task.windowCount
+            color: "#e8e8e8"
+            font.pixelSize: Math.round(parent.height * 0.66)
+            font.bold: true
         }
     }
 

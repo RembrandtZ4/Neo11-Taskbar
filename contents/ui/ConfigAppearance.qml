@@ -17,6 +17,10 @@ KCM.SimpleKCM {
     property alias cfg_hoverStrength: hoverStrength.value
     property alias cfg_indicatorStyle: indicatorStyle.currentIndex
     property alias cfg_indicatorAccent: indicatorAccent.checked
+    property alias cfg_groupStack: groupStack.checked
+    property alias cfg_groupCount: groupCount.checked
+    property alias cfg_showProgress: showProgress.checked
+    property alias cfg_showProgressCount: showProgressCount.checked
 
     Kirigami.FormLayout {
         QQC2.ComboBox {
@@ -120,6 +124,27 @@ KCM.SimpleKCM {
         QQC2.CheckBox {
             id: indicatorAccent
             text: "Aktives Fenster in Akzentfarbe markieren"
+        }
+
+        QQC2.CheckBox {
+            id: groupStack
+            Kirigami.FormData.label: "Mehrere Fenster:"
+            text: "Als Stapel andeuten (Kacheln hinter dem Symbol)"
+        }
+        QQC2.CheckBox {
+            id: groupCount
+            text: "Anzahl der Fenster am Symbol zeigen"
+        }
+
+        QQC2.CheckBox {
+            id: showProgress
+            Kirigami.FormData.label: "Fortschritt:"
+            text: "Fortschritt auf dem Symbol zeigen (z. B. Kopieren in Neo Explorer)"
+        }
+        QQC2.CheckBox {
+            id: showProgressCount
+            enabled: showProgress.checked
+            text: "Zähler oben rechts zeigen (z. B. noch offene Dateien)"
         }
     }
 }
