@@ -122,7 +122,7 @@ PlasmaCore.ToolTipArea {
     // Mehrere Fenster in der Gruppe: angedeutete Kacheln dahinter (wie gestapelte Fenster)
     readonly property int windowCount: isGroup ? Math.max(2, model.ChildCount || 2) : (running ? 1 : 0)
     Repeater {
-        model: cfg.groupStack ? Math.min(2, task.windowCount - 1) : 0
+        model: cfg.groupStack ? Math.max(0, Math.min(2, task.windowCount - 1)) : 0
         Rectangle {
             required property int index
             readonly property int off: (index + 1) * 3
