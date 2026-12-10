@@ -21,6 +21,9 @@ KCM.SimpleKCM {
     property alias cfg_groupCount: groupCount.checked
     property alias cfg_showProgress: showProgress.checked
     property alias cfg_showProgressCount: showProgressCount.checked
+    property alias cfg_progressStyle: progressStyle.currentIndex
+    property alias cfg_progressThickness: progressThickness.value
+    property alias cfg_progressMargin: progressMargin.value
     property alias cfg_progressSources: progressSources.text
 
     Kirigami.FormLayout {
@@ -146,6 +149,24 @@ KCM.SimpleKCM {
             id: showProgressCount
             enabled: showProgress.checked
             text: "Zähler oben rechts zeigen (z. B. noch offene Dateien)"
+        }
+        QQC2.ComboBox {
+            id: progressStyle
+            enabled: showProgress.checked
+            Kirigami.FormData.label: "Darstellung:"
+            model: ["Balken unten am Symbol", "Ganzer Knopf füllt sich"]
+        }
+        QQC2.SpinBox {
+            id: progressThickness
+            enabled: showProgress.checked && progressStyle.currentIndex === 0
+            Kirigami.FormData.label: "Balkendicke (px):"
+            from: 2; to: 16
+        }
+        QQC2.SpinBox {
+            id: progressMargin
+            enabled: showProgress.checked && progressStyle.currentIndex === 0
+            Kirigami.FormData.label: "Abstand zum Rand (px):"
+            from: 0; to: 20
         }
         QQC2.TextArea {
             id: progressSources

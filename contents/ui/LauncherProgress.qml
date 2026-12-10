@@ -19,6 +19,10 @@ Item {
     property bool showCount: true
     property var states: ({})
     property string key: ""
+    property int style: 0
+    property int thickness: 6
+    property int margin: 4
+    property color barColor: urgent ? "#e8b339" : Kirigami.Theme.highlightColor
     anchors.fill: parent
 
     property QtObject smart: null
@@ -48,25 +52,42 @@ Item {
     readonly property bool countOn: (!!own && own.countVisible && own.count > 0) || (!!smart && smart.countVisible && smart.count > 0)
     readonly property int countNum: (!!own && own.countVisible) ? own.count : (smart ? smart.count : 0)
 
-    // dünner Balken unten im Knopf (bei senkrechter Leiste: rechts)
+    // Balken unten im Knopf (bei senkrechter Leiste: rechts) – Dicke/Abstand einstellbar
     Rectangle {
         id: track
-        visible: root.busy
-        radius: 1.5
-        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.18)
-        width: root.vertical ? 3 : parent.width - 10
-        height: root.vertical ? parent.height - 10 : 3
-        x: root.vertical ? parent.width - width - 5 : 5
-        y: root.vertical ? 5 : parent.height - height - 5
+        visible: root.busy && root.style === 0
+        readonly property int t: Math.max(2, root.thickness)
+        readonly property int m: Math.max(0, root.margin)
+        radius: t / 2
+        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.22)
+        width: root.vertical ? t : parent.width - 2 * m
+        height: root.vertical ? parent.height - 2 * m : t
+        x: root.vertical ? parent.width - width - 2 : m
+        y: root.vertical ? m : parent.height - height - 2
         Rectangle {
             radius: parent.radius
-            color: root.urgent ? "#e8b339" : Kirigami.Theme.highlightColor
-            width: root.vertical ? parent.width : Math.max(3, parent.width * root.frac)
-            height: root.vertical ? Math.max(3, parent.height * root.frac) : parent.height
+            color: root.barColor
+            width: root.vertical ? parent.width : Math.max(parent.t, parent.width * root.frac)
+            height: root.vertical ? Math.max(parent.t, parent.height * root.frac) : parent.height
             y: root.vertical ? parent.height - height : 0
             Behavior on width { NumberAnimation { duration: 200 } }
             Behavior on height { NumberAnimation { duration: 200 } }
         }
+    }
+
+    // Alternative: ganzer Knopf füllt sich (wie Windows 7)
+    Rectangle {
+        visible: root.busy && root.style === 1
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        width: root.vertical ? parent.width : parent.width * root.frac
+        height: root.vertical ? parent.height * root.frac : parent.height
+        radius: 4
+        color: Qt.rgba(root.barColor.r, root.barColor.g, root.barColor.b, 0.38)
+        border.width: 1
+        border.color: Qt.rgba(root.barColor.r, root.barColor.g, root.barColor.b, 0.7)
+        Behavior on width { NumberAnimation { duration: 200 } }
+        Behavior on height { NumberAnimation { duration: 200 } }
     }
 
     // Zähler oben rechts (z. B. noch offene Dateien)

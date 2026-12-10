@@ -198,6 +198,9 @@ PlasmaCore.ToolTipArea {
             item.vertical = Qt.binding(() => rootItem.vertical);
             item.showCount = Qt.binding(() => cfg.showProgressCount);
             item.states = Qt.binding(() => rootItem.launcherStates);
+            item.style = Qt.binding(() => cfg.progressStyle);
+            item.thickness = Qt.binding(() => cfg.progressThickness);
+            item.margin = Qt.binding(() => cfg.progressMargin);
             item.key = Qt.binding(() => rootItem.desktopKey(model.LauncherUrlWithoutIcon));
         }
     }
